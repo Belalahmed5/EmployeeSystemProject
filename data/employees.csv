@@ -1,0 +1,4 @@
+id,fullName,age,department,position,type,basicSalary,bonus,hourlyRate,hoursWorked
+"9850","Belal Ahmed","21","IT","backend","Full-Time","20000.0","3000.0","",""
+"9803","Ahmed El Sayed","22","Finance","Accountant","Full-Time","15000.0","2500.0","",""
+"9922","Ahmed Motassem","20","Marketing","Media Buyer","Full-Time","12000.0","4500.0","",""
