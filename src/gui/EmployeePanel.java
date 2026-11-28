@@ -8,7 +8,6 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
@@ -16,6 +15,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -135,11 +135,11 @@ public class EmployeePanel extends JPanel {
         fieldsPanel.add(Box.createRigidArea(new Dimension(0, 7)));
         fieldsPanel.add(createLabeledField("Age *", ageField));
         fieldsPanel.add(Box.createRigidArea(new Dimension(0, 7)));
-        fieldsPanel.add(createLabeledCombo("Department *", departmentCombo));
+        fieldsPanel.add(createLabeledField("Department *", departmentCombo));
         fieldsPanel.add(Box.createRigidArea(new Dimension(0, 7)));
         fieldsPanel.add(createLabeledField("Position *", positionField));
         fieldsPanel.add(Box.createRigidArea(new Dimension(0, 7)));
-        fieldsPanel.add(createLabeledCombo("Employment Type *", typeCombo));
+        fieldsPanel.add(createLabeledField("Employment Type *", typeCombo));
         fieldsPanel.add(Box.createRigidArea(new Dimension(0, 8)));
 
         // Dynamic Salary Fields
@@ -202,7 +202,13 @@ public class EmployeePanel extends JPanel {
         buttonsArea.add(clearBtn);
 
         formCard.add(headerPanel, BorderLayout.NORTH);
-        formCard.add(fieldsPanel, BorderLayout.CENTER);
+        JScrollPane formScroll = new JScrollPane(fieldsPanel);
+        formScroll.setBorder(null);
+        formScroll.setOpaque(false);
+        formScroll.getViewport().setOpaque(false);
+        formScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        formScroll.getVerticalScrollBar().setUnitIncrement(16);
+        formCard.add(formScroll, BorderLayout.CENTER);
         formCard.add(buttonsArea, BorderLayout.SOUTH);
 
         return formCard;
@@ -223,7 +229,7 @@ public class EmployeePanel extends JPanel {
         titleLabel.setForeground(Theme.TEXT_PRIMARY);
         titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        JPanel searchRow = new JPanel(new BorderLayout(6, 0));
         searchRow.setOpaque(false);
         searchRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -252,15 +258,20 @@ public class EmployeePanel extends JPanel {
         resetBtn.setFont(new Font("Segoe UI", Font.BOLD, 12));
         resetBtn.addActionListener(e -> resetSearchAndFilter());
 
-        searchRow.add(searchCriteriaCombo);
-        searchRow.add(searchInputField);
-        searchRow.add(searchBtn);
-        searchRow.add(departmentFilterCombo);
-        searchRow.add(resetBtn);
+        searchRow.add(searchCriteriaCombo, BorderLayout.WEST);
+        searchRow.add(searchInputField, BorderLayout.CENTER);
+        searchRow.add(searchBtn, BorderLayout.EAST);
+        JPanel filterRow = new JPanel(new BorderLayout(6, 0));
+        filterRow.setOpaque(false);
+        filterRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filterRow.add(departmentFilterCombo, BorderLayout.CENTER);
+        filterRow.add(resetBtn, BorderLayout.EAST);
 
         topControls.add(titleLabel);
         topControls.add(Box.createRigidArea(new Dimension(0, 4)));
         topControls.add(searchRow);
+        topControls.add(Box.createRigidArea(new Dimension(0, 6)));
+        topControls.add(filterRow);
 
         // Center JTable
         String[] columns = {
@@ -321,41 +332,21 @@ public class EmployeePanel extends JPanel {
         cm.getColumn(7).setPreferredWidth(105);  // Salary
     }
 
-    private JPanel createLabeledField(String labelText, GlassTextField field) {
+    private JPanel createLabeledField(String labelText, JComponent field) {
         JPanel wrapper = new JPanel();
         wrapper.setOpaque(false);
         wrapper.setLayout(new BoxLayout(wrapper, BoxLayout.Y_AXIS));
         wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         JLabel label = new JLabel(labelText);
         label.setFont(new Font("Segoe UI", Font.BOLD, 11));
         label.setForeground(Theme.TEXT_MUTED);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
-        field.setPreferredSize(new Dimension(250, 32));
+        field.setPreferredSize(new Dimension(230, 32));
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
-
         wrapper.add(label);
         wrapper.add(Box.createRigidArea(new Dimension(0, 2)));
         wrapper.add(field);
-        return wrapper;
-    }
-
-    private JPanel createLabeledCombo(String labelText, JComboBox<String> combo) {
-        JPanel wrapper = new JPanel();
-        wrapper.setOpaque(false);
-        wrapper.setLayout(new BoxLayout(wrapper, BoxLayout.Y_AXIS));
-        wrapper.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel label = new JLabel(labelText);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        label.setForeground(Theme.TEXT_MUTED);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        wrapper.add(label);
-        wrapper.add(Box.createRigidArea(new Dimension(0, 3)));
-        wrapper.add(combo);
         return wrapper;
     }
 
@@ -391,8 +382,8 @@ public class EmployeePanel extends JPanel {
             departmentCombo.setSelectedItem(prevFormDept);
         }
 
-        var listeners = departmentFilterCombo.getActionListeners();
-        for (var l : listeners) {
+        java.awt.event.ActionListener[] listeners = departmentFilterCombo.getActionListeners();
+        for (java.awt.event.ActionListener l : listeners) {
             departmentFilterCombo.removeActionListener(l);
         }
         Object prevFilter = departmentFilterCombo.getSelectedItem();
@@ -407,7 +398,7 @@ public class EmployeePanel extends JPanel {
         if (departmentFilterCombo.getSelectedIndex() < 0) {
             departmentFilterCombo.setSelectedIndex(0);
         }
-        for (var l : listeners) {
+        for (java.awt.event.ActionListener l : listeners) {
             departmentFilterCombo.addActionListener(l);
         }
     }
@@ -416,10 +407,12 @@ public class EmployeePanel extends JPanel {
         employeeTableModel.setRowCount(0);
         for (Employee emp : list) {
             String breakdown;
-            if (emp instanceof FullTimeEmployee ft) {
-                breakdown = String.format("Base %,.0f + Bonus %,.0f", ft.getBasicSalary(), ft.getBonus());
-            } else if (emp instanceof PartTimeEmployee pt) {
-                breakdown = String.format("%,.0f/hr × %,.1f hrs", pt.getHourlyRate(), pt.getHoursWorked());
+            if (emp instanceof FullTimeEmployee) {
+                FullTimeEmployee ft = (FullTimeEmployee) emp;
+                breakdown = "Base " + ft.getBasicSalary() + " + Bonus " + ft.getBonus();
+            } else if (emp instanceof PartTimeEmployee) {
+                PartTimeEmployee pt = (PartTimeEmployee) emp;
+                breakdown = pt.getHourlyRate() + "/hr × " + pt.getHoursWorked() + " hrs";
             } else {
                 breakdown = "-";
             }
@@ -473,19 +466,20 @@ public class EmployeePanel extends JPanel {
                 break;
             }
         }
-        if (!foundDept && emp.getDepartment() != null) {
-            departmentCombo.addItem(emp.getDepartment());
-            departmentCombo.setSelectedItem(emp.getDepartment());
+        if (!foundDept) {
+            departmentCombo.setSelectedIndex(-1);
         }
 
-        if (emp instanceof FullTimeEmployee ft) {
+        if (emp instanceof FullTimeEmployee) {
+            FullTimeEmployee ft = (FullTimeEmployee) emp;
             typeCombo.setSelectedItem(TYPE_FULL_TIME);
             switchSalaryCard();
             basicSalaryField.setText(String.valueOf(ft.getBasicSalary()));
             bonusField.setText(String.valueOf(ft.getBonus()));
             hourlyRateField.setText("");
             hoursWorkedField.setText("");
-        } else if (emp instanceof PartTimeEmployee pt) {
+        } else if (emp instanceof PartTimeEmployee) {
+            PartTimeEmployee pt = (PartTimeEmployee) emp;
             typeCombo.setSelectedItem(TYPE_PART_TIME);
             switchSalaryCard();
             hourlyRateField.setText(String.valueOf(pt.getHourlyRate()));
@@ -527,7 +521,7 @@ public class EmployeePanel extends JPanel {
             return null;
         }
 
-        if (department == null || department.trim().isEmpty()) {
+        if (department == null || mainFrame.getDepartmentManager().searchDepartmentByName(department) == null) {
             showValidationError("Please select a valid department.");
             return null;
         }
@@ -634,25 +628,15 @@ public class EmployeePanel extends JPanel {
             }
             resetSearchAndFilter();
             clearForm();
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Employee added successfully!",
-                    "Success",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            showMessage("Employee added successfully!", "Success");
         } catch (IllegalStateException ex) {
-            handleCsvSaveFailure(ex);
+            mainFrame.handleSaveFailure(ex);
         }
     }
 
     private void handleUpdateEmployee() {
         if (selectedOldId == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please select an employee from the table before updating.",
-                    "No Employee Selected",
-                    JOptionPane.WARNING_MESSAGE
-            );
+            showMessage("Please select an employee from the table before updating.", "No Employee Selected");
             return;
         }
 
@@ -669,14 +653,9 @@ public class EmployeePanel extends JPanel {
             }
             resetSearchAndFilter();
             clearForm();
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Employee updated successfully and saved to CSV!",
-                    "Employee Updated",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            showMessage("Employee updated successfully!", "Employee Updated");
         } catch (IllegalStateException ex) {
-            handleCsvSaveFailure(ex);
+            mainFrame.handleSaveFailure(ex);
         }
     }
 
@@ -690,12 +669,7 @@ public class EmployeePanel extends JPanel {
         }
 
         if (targetId == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please select an employee from the table before deleting.",
-                    "No Employee Selected",
-                    JOptionPane.WARNING_MESSAGE
-            );
+            showMessage("Please select an employee from the table before deleting.", "No Employee Selected");
             return;
         }
 
@@ -719,99 +693,45 @@ public class EmployeePanel extends JPanel {
             if (deleted) {
                 resetSearchAndFilter();
                 clearForm();
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Employee deleted successfully and CSV updated.",
-                        "Deleted",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
+                showMessage("Employee deleted successfully.", "Deleted");
             }
         } catch (IllegalStateException ex) {
-            handleCsvSaveFailure(ex);
+            mainFrame.handleSaveFailure(ex);
         }
     }
 
-    /**
-     * Searches strictly within the currently selected department filter.
-     * If an ID/Name exists only in another department, reports it as not found in this department.
-     */
+    // Search the manager's records, then apply the selected department filter.
     private void handleSearch() {
         String query = searchInputField.getText().trim();
         if (query.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please enter an Employee ID or Name to search.",
-                    "Empty Search Query",
-                    JOptionPane.WARNING_MESSAGE
-            );
+            showMessage("Please enter an Employee ID or Name to search.", "Empty Search Query");
             return;
         }
-
-        EmployeeManager empManager = mainFrame.getEmployeeManager();
-        String selectedDept = getActiveFilterDepartment();
-        boolean scopedToDept = !selectedDept.equalsIgnoreCase(ALL_DEPARTMENTS);
-
-        // Only look at employees inside the currently selected department
-        ArrayList<Employee> departmentEmployees = scopedToDept
-                ? empManager.searchByDepartment(selectedDept)
-                : empManager.getAllEmployees();
-
+        EmployeeManager manager = mainFrame.getEmployeeManager();
         ArrayList<Employee> matches = new ArrayList<>();
-        String mode = String.valueOf(searchCriteriaCombo.getSelectedItem());
-
-        if ("By ID".equals(mode)) {
-            int searchId;
+        if ("By ID".equals(searchCriteriaCombo.getSelectedItem())) {
             try {
-                searchId = Integer.parseInt(query);
+                Employee employee = manager.searchEmployeeByID(Integer.parseInt(query));
+                if (employee != null) {
+                    matches.add(employee);
+                }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Please enter a valid integer Employee ID.",
-                        "Invalid Search ID",
-                        JOptionPane.ERROR_MESSAGE
-                );
+                showMessage("Please enter a valid integer Employee ID.", "Invalid Search ID");
                 return;
             }
-
-            for (Employee emp : departmentEmployees) {
-                if (emp.getId() == searchId) {
-                    matches.add(emp);
-                    break;
-                }
-            }
-
-            populateTable(matches);
-            if (matches.isEmpty()) {
-                String message = scopedToDept
-                        ? "Employee ID " + searchId + " was not found in the " + selectedDept + " department."
-                        : "Employee ID " + searchId + " was not found.";
-                JOptionPane.showMessageDialog(
-                        this,
-                        message,
-                        "Not Found",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
-            }
         } else {
-            String lowerQuery = query.toLowerCase();
-            for (Employee emp : departmentEmployees) {
-                if (emp.getFullName().toLowerCase().contains(lowerQuery)) {
-                    matches.add(emp);
-                }
+            matches = manager.searchByName(query);
+        }
+        String department = getActiveFilterDepartment();
+        ArrayList<Employee> filtered = new ArrayList<>();
+        for (Employee employee : matches) {
+            if (department.equals(ALL_DEPARTMENTS) || employee.getDepartment().equalsIgnoreCase(department)) {
+                filtered.add(employee);
             }
-
-            populateTable(matches);
-            if (matches.isEmpty()) {
-                String message = scopedToDept
-                        ? "No employee matching \"" + query + "\" was found in the " + selectedDept + " department."
-                        : "No employee matching \"" + query + "\" was found.";
-                JOptionPane.showMessageDialog(
-                        this,
-                        message,
-                        "Not Found",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
-            }
+        }
+        populateTable(filtered);
+        if (filtered.isEmpty()) {
+            showMessage("Employee not found in the selected department filter.", "Not Found");
         }
     }
 
@@ -844,18 +764,8 @@ public class EmployeePanel extends JPanel {
         populateTable(mainFrame.getEmployeeManager().getAllEmployees());
     }
 
-    private void handleCsvSaveFailure(IllegalStateException ex) {
-        String details = (ex.getCause() != null && ex.getCause().getMessage() != null)
-                ? "\nReason: " + ex.getCause().getMessage()
-                : "";
-        JOptionPane.showMessageDialog(
-                this,
-                ex.getMessage() + details + "\nRe-syncing view with saved CSV file.",
-                "CSV File Save Error",
-                JOptionPane.ERROR_MESSAGE
-        );
-        mainFrame.syncManagersQuietly();
-        refreshData();
+    private void showMessage(String message, String title) {
+        JOptionPane.showMessageDialog(this, message, title, JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void showValidationError(String message) {

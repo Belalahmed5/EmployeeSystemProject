@@ -1,0 +1,146 @@
+
+=== lifecycle: core (exit 0) ===
+PASSED: 5.1 blank login rejected
+PASSED: 5.1 incorrect login rejected
+PASSED: 5.1 valid login and first launch
+PASSED: 5.2 dynamic full-time/part-time fields
+PASSED: 8 required idField
+PASSED: 8 required nameField
+PASSED: 8 required ageField
+PASSED: 8 required positionField
+PASSED: 8 required basicSalaryField
+PASSED: 8 required bonusField
+PASSED: 8 required hourlyRateField
+PASSED: 8 required hoursWorkedField
+PASSED: 8 employee ID abc
+PASSED: 8 employee age abc
+PASSED: 8 employee ID 1.5
+PASSED: 8 employee age 1.5
+PASSED: 8 employee ID 2147483648
+PASSED: 8 employee age 2147483648
+PASSED: 8 employee ID 0
+PASSED: 8 employee age 0
+PASSED: 8 employee ID -1
+PASSED: 8 employee age -1
+PASSED: 8 numeric basicSalaryField=abc
+PASSED: 8 numeric basicSalaryField=-1
+PASSED: 8 numeric basicSalaryField=NaN
+PASSED: 8 numeric basicSalaryField=Infinity
+PASSED: 8 numeric bonusField=abc
+PASSED: 8 numeric bonusField=-1
+PASSED: 8 numeric bonusField=NaN
+PASSED: 8 numeric bonusField=Infinity
+PASSED: 8 numeric hourlyRateField=abc
+PASSED: 8 numeric hourlyRateField=-1
+PASSED: 8 numeric hourlyRateField=NaN
+PASSED: 8 numeric hourlyRateField=Infinity
+PASSED: 8 numeric hoursWorkedField=abc
+PASSED: 8 numeric hoursWorkedField=-1
+PASSED: 8 numeric hoursWorkedField=NaN
+PASSED: 8 numeric hoursWorkedField=Infinity
+PASSED: 8 department selection required
+PASSED: 8 unsupported type rejected
+PASSED: 5.2 add full-time and salary 17000
+PASSED: 5.2 add part-time and salary 8000
+PASSED: 8 zero salary accepted
+PASSED: 8 duplicate employee ID rejected
+PASSED: 5.3 table includes every information category
+PASSED: 5.4 no selection update
+PASSED: 5.5 no selection delete
+PASSED: 5.4 row selection fills all edit fields
+PASSED: 5.4 duplicate updated ID rejected
+PASSED: 5.4 invalid update rejected
+PASSED: 5.4 update type and all salary fields
+PASSED: 5.6 search ID
+PASSED: 3 search name ignores case
+PASSED: 5.6 missing search result
+PASSED: 5.6 invalid search ID
+PASSED: 5.6 blank search
+PASSED: 5.6 department filter and scoped search
+PASSED: 5.6 empty department message
+PASSED: 5.5 deletion cancel preserves disk
+PASSED: 5.5 deletion confirmed saves
+PASSED: 4.3 department add
+PASSED: 4.3 duplicate department ID
+PASSED: 4.3 case-insensitive duplicate name
+PASSED: 8 missing department name
+PASSED: 8 invalid department ID
+PASSED: Department in-use deletion blocked
+PASSED: Department deletion cancel and confirm
+PASSED: 6 dashboard welcome and navigation
+PASSED: Department delete requires selection
+PASSED: 6 logout cancel then confirm
+TOTAL: 70 passed, 0 failed
+
+=== lifecycle: restart (exit 0) ===
+PASSED: 9 fresh JVM startup restores GUI rows, update and deletion
+PASSED: Delete all through GUI
+TOTAL: 2 passed, 0 failed
+
+=== lifecycle: empty (exit 0) ===
+PASSED: Saved empty collections survive GUI restart
+TOTAL: 1 passed, 0 failed
+
+=== write-error: write-error (exit 0) ===
+PASSED: 8 GUI save permission error and memory recovery
+PASSED: 8 failed employee update reloads original record
+PASSED: 8 failed employee delete reloads original record
+PASSED: 8 failed department delete reloads original record
+TOTAL: 4 passed, 0 failed
+
+=== rename-error: rename-error (exit 0) ===
+PASSED: Unsafe optional department rename removed
+TOTAL: 1 passed, 0 failed
+
+=== corrupt-during-save: corrupt-during-save (exit 0) ===
+PASSED: 8 failed reload after save blocks stale editing
+TOTAL: 1 passed, 0 failed
+
+=== extra: extra (exit 0) ===
+PASSED: 4.3 department dropdown is not editable
+PASSED: 5.2 fractional part-time salary and edit fields
+PASSED: 5.3 table preserves fractional pay breakdown
+PASSED: 5.4 invalid numeric update leaves stored record unchanged
+PASSED: Department failed add recovers memory
+PASSED: 5.6 department filtering matches differently cased saved value
+PASSED: 5.7 part-time survives second login
+TOTAL: 7 passed, 0 failed
+
+=== extra: part-restart (exit 0) ===
+PASSED: 5.7 fresh JVM restores fractional part-time employee
+TOTAL: 1 passed, 0 failed
+
+=== layout: layout (exit 0) ===
+PASSED: 6 employee toolbar controls visible at 1160x720
+PASSED: 6 required employee form fields visible at 1160x720
+PASSED: 6 department actions visible at 1160x720
+PASSED: 6 employee toolbar controls visible at 1020x640
+PASSED: 6 required employee form fields visible at 1020x640
+PASSED: 6 department actions visible at 1020x640
+PASSED: 6 employee toolbar controls visible at 1440x900
+PASSED: 6 required employee form fields visible at 1440x900
+PASSED: 6 department actions visible at 1440x900
+TOTAL: 9 passed, 0 failed
+
+=== main-entry: main-entry (exit 0) ===
+PASSED: 5.1 real gui.Main opens login first
+PASSED: 5.1 login from real Main opens dashboard
+TOTAL: 2 passed, 0 failed
+
+=== exit: exit (exit 0) ===
+EXIT_BUTTON_INVOKED
+PASSED: login Exit button terminates process normally
+
+=== corrupt-employees: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+=== corrupt-departments: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+=== unreadable: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+PASSED: project data file hashes unchanged

@@ -14,7 +14,6 @@ import java.awt.Font;
 import java.awt.GridBagLayout;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JCheckBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -31,7 +30,6 @@ public class LoginFrame extends JFrame {
 
     private GlassTextField usernameField;
     private GlassPasswordField passwordField;
-    private JCheckBox showPasswordCheckBox;
     private GradientPillButton loginButton;
     private GradientPillButton exitButton;
 
@@ -94,27 +92,6 @@ public class LoginFrame extends JFrame {
         cardPanel.add(Box.createRigidArea(new Dimension(0, 18)));
         cardPanel.add(passwordField);
         cardPanel.add(Box.createRigidArea(new Dimension(0, 12)));
-
-        // Show Password Checkbox row
-        char defaultEchoChar = passwordField.getEchoChar();
-        showPasswordCheckBox = new JCheckBox("Show password");
-        showPasswordCheckBox.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        showPasswordCheckBox.setForeground(Theme.TEXT_MUTED);
-        showPasswordCheckBox.setOpaque(false);
-        showPasswordCheckBox.setFocusPainted(false);
-        showPasswordCheckBox.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        showPasswordCheckBox.setAlignmentX(Component.CENTER_ALIGNMENT);
-        showPasswordCheckBox.setMaximumSize(new Dimension(288, 24));
-        showPasswordCheckBox.addActionListener(e -> {
-            if (showPasswordCheckBox.isSelected()) {
-                passwordField.setEchoChar((char) 0);
-            } else {
-                passwordField.setEchoChar(defaultEchoChar);
-            }
-        });
-
-        cardPanel.add(showPasswordCheckBox);
-        cardPanel.add(Box.createRigidArea(new Dimension(0, 24)));
 
         // Primary Gradient LOGIN Pill Button
         loginButton = new GradientPillButton("L O G I N", true);

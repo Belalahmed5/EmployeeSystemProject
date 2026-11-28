@@ -55,18 +55,8 @@ public class MainFrame extends JFrame {
     }
 
     private void ensureEmployeesCsvInitialized() {
-        try {
-            File empFile = new File("data/employees.csv");
-            if (!empFile.exists()) {
-                EmployeeFileHandler.saveEmployees(employeeManager.getAllEmployees());
-            }
-        } catch (IllegalStateException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Warning: Could not initialize data/employees.csv:\n" + ex.getMessage(),
-                    "CSV Initialization Warning",
-                    JOptionPane.WARNING_MESSAGE
-            );
+        if (!new File("data/employees.csv").exists()) {
+            EmployeeFileHandler.saveEmployees(employeeManager.getAllEmployees());
         }
     }
 
@@ -146,22 +136,13 @@ public class MainFrame extends JFrame {
     }
 
     public void showCard(String cardName) {
-        if (CARD_DASHBOARD.equals(cardName) && dashboardPanel != null) {
-            dashboardPanel.refreshData();
-        } else if (CARD_EMPLOYEES.equals(cardName) && employeePanel != null) {
+        if (CARD_EMPLOYEES.equals(cardName) && employeePanel != null) {
             employeePanel.refreshData();
         } else if (CARD_DEPARTMENTS.equals(cardName) && departmentPanel != null) {
             departmentPanel.refreshData();
         }
         cardLayout.show(contentPanel, cardName);
         updateActiveNavButton(cardName);
-    }
-
-    public void openAddEmployee() {
-        showCard(CARD_EMPLOYEES);
-        if (employeePanel != null) {
-            employeePanel.prepareNewEmployeeForm();
-        }
     }
 
     public EmployeeManager getEmployeeManager() {
@@ -172,46 +153,29 @@ public class MainFrame extends JFrame {
         return departmentManager;
     }
 
-    public void syncManagersQuietly() {
-        try {
-            this.departmentManager = new DepartmentManager();
-            this.employeeManager = new EmployeeManager();
-        } catch (IllegalStateException ignored) {
+    // Discard unsaved changes only after both saved collections reload successfully.
+    public void handleSaveFailure(IllegalStateException error) {
+        String message = error.getMessage();
+        if (error.getCause() != null) {
+            message += "\nReason: " + error.getCause().getMessage();
         }
-    }
-
-    public void reloadDataFromCsv() {
+        JOptionPane.showMessageDialog(this, message, "CSV File Save Error", JOptionPane.ERROR_MESSAGE);
         try {
-            DepartmentManager reloadedDepts = new DepartmentManager();
-            EmployeeManager reloadedEmps = new EmployeeManager();
-            this.departmentManager = reloadedDepts;
-            this.employeeManager = reloadedEmps;
-            ensureEmployeesCsvInitialized();
-            if (dashboardPanel != null) {
-                dashboardPanel.refreshData();
-            }
-            if (employeePanel != null) {
-                employeePanel.refreshData();
-            }
-            if (departmentPanel != null) {
-                departmentPanel.refreshData();
-            }
-            JOptionPane.showMessageDialog(
-                    this,
-                    "CSV data reloaded successfully from data/employees.csv and data/departments.csv.",
-                    "CSV Synced",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-        } catch (IllegalStateException ex) {
-            String details = (ex.getCause() != null && ex.getCause().getMessage() != null)
-                    ? "\nReason: " + ex.getCause().getMessage()
-                    : "";
-            JOptionPane.showMessageDialog(
-                    this,
-                    ex.getMessage() + details,
-                    "CSV Reload Error",
-                    JOptionPane.ERROR_MESSAGE
-            );
+            DepartmentManager savedDepartments = new DepartmentManager();
+            EmployeeManager savedEmployees = new EmployeeManager();
+            departmentManager = savedDepartments;
+            employeeManager = savedEmployees;
+            employeePanel.prepareNewEmployeeForm();
+            departmentPanel.clearForm();
+            employeePanel.refreshData();
+            departmentPanel.refreshData();
+        } catch (IllegalStateException reloadError) {
+            // A failed reload must never leave a dashboard editing stale data.
+            JOptionPane.showMessageDialog(this,
+                    "Saved data could not be loaded. Repair the file or its permissions, then log in again.\n"
+                    + reloadError.getMessage(), "Recovery Failed", JOptionPane.ERROR_MESSAGE);
+            dispose();
+            new LoginFrame().setVisible(true);
         }
     }
 

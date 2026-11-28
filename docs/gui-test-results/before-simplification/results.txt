@@ -1,0 +1,158 @@
+
+=== lifecycle: core (exit 0) ===
+PASSED: 5.1 blank login rejected
+PASSED: 5.1 incorrect login rejected
+PASSED: Password masking toggle
+PASSED: 5.1 valid login and first launch
+PASSED: 5.2 dynamic full-time/part-time fields
+PASSED: 8 required idField
+PASSED: 8 required nameField
+PASSED: 8 required ageField
+PASSED: 8 required positionField
+PASSED: 8 required basicSalaryField
+PASSED: 8 required bonusField
+PASSED: 8 required hourlyRateField
+PASSED: 8 required hoursWorkedField
+PASSED: 8 employee ID abc
+PASSED: 8 employee age abc
+PASSED: 8 employee ID 1.5
+PASSED: 8 employee age 1.5
+PASSED: 8 employee ID 2147483648
+PASSED: 8 employee age 2147483648
+PASSED: 8 employee ID 0
+PASSED: 8 employee age 0
+PASSED: 8 employee ID -1
+PASSED: 8 employee age -1
+PASSED: 8 numeric basicSalaryField=abc
+PASSED: 8 numeric basicSalaryField=-1
+PASSED: 8 numeric basicSalaryField=NaN
+PASSED: 8 numeric basicSalaryField=Infinity
+PASSED: 8 numeric bonusField=abc
+PASSED: 8 numeric bonusField=-1
+PASSED: 8 numeric bonusField=NaN
+PASSED: 8 numeric bonusField=Infinity
+PASSED: 8 numeric hourlyRateField=abc
+PASSED: 8 numeric hourlyRateField=-1
+PASSED: 8 numeric hourlyRateField=NaN
+PASSED: 8 numeric hourlyRateField=Infinity
+PASSED: 8 numeric hoursWorkedField=abc
+PASSED: 8 numeric hoursWorkedField=-1
+PASSED: 8 numeric hoursWorkedField=NaN
+PASSED: 8 numeric hoursWorkedField=Infinity
+PASSED: 8 department selection required
+PASSED: 8 unsupported type rejected
+PASSED: 5.2 add full-time and salary 17000
+PASSED: 5.2 add part-time and salary 8000
+PASSED: 8 zero salary accepted
+PASSED: 8 duplicate employee ID rejected
+PASSED: 5.3 table includes every information category
+PASSED: 5.4 no selection update
+PASSED: 5.5 no selection delete
+PASSED: 5.4 row selection fills all edit fields
+PASSED: 5.4 duplicate updated ID rejected
+PASSED: 5.4 invalid update rejected
+PASSED: 5.4 update type and all salary fields
+PASSED: 5.6 search ID
+PASSED: 3 search name ignores case
+PASSED: 5.6 missing search result
+PASSED: 5.6 invalid search ID
+PASSED: 5.6 blank search
+PASSED: 5.6 department filter and scoped search
+PASSED: 5.6 empty department message
+PASSED: 5.5 deletion cancel preserves disk
+PASSED: 5.5 deletion confirmed saves
+PASSED: 4.3 department add
+PASSED: 4.3 duplicate department ID
+PASSED: 4.3 case-insensitive duplicate name
+PASSED: 8 missing department name
+PASSED: 8 invalid department ID
+PASSED: Department selection previews staff
+PASSED: Department in-use deletion blocked
+PASSED: Department update synchronizes employees
+PASSED: Department no-selection update/delete
+PASSED: Department search by ID/name and missing
+PASSED: Department deletion cancel and confirm
+PASSED: Department title/search non-overlap
+PASSED: 6 dashboard refreshed totals and reload
+PASSED: 6 navigation quick actions
+PASSED: 6 logout cancel then confirm
+TOTAL: 76 passed, 0 failed
+
+=== lifecycle: restart (exit 0) ===
+PASSED: 9 fresh JVM startup restores GUI rows, update and deletion
+PASSED: Delete all through GUI
+TOTAL: 2 passed, 0 failed
+
+=== lifecycle: empty (exit 0) ===
+PASSED: Saved empty collections survive GUI restart
+TOTAL: 1 passed, 0 failed
+
+=== write-error: write-error (exit 0) ===
+PASSED: 8 GUI save permission error and memory recovery
+TOTAL: 1 passed, 0 failed
+
+=== rename-error: rename-error (exit 1) ===
+FAILED: 8 failed department rename preserves cross-file consistency -- java.lang.AssertionError: departments unchanged; dialogs=[CSV File Save Error: Could not load employees. Saved data was left unchanged.
+Reason: data/employees.csv
+Re-syncing view with saved CSV file.]
+TOTAL: 0 passed, 1 failed
+
+=== corrupt-during-save: corrupt-during-save (exit 1) ===
+FAILED: 8 failed reload after save blocks stale editing -- java.lang.AssertionError: Further editing blocked after reload failure; dialogs=[CSV File Save Error: Could not load employees. Saved data was left unchanged.
+Reason: Missing or incorrect employees CSV header.
+Re-syncing view with saved CSV file.]
+TOTAL: 0 passed, 1 failed
+
+=== extra: extra (exit 1) ===
+PASSED: 4.3 department dropdown is not editable
+PASSED: 5.2 fractional part-time salary and edit fields
+FAILED: 5.3 table preserves fractional pay breakdown -- java.lang.AssertionError: Rate displayed without losing cents; dialogs=[]
+PASSED: 5.4 invalid numeric update leaves stored record unchanged
+PASSED: Department duplicate update ID
+PASSED: Department duplicate update name
+PASSED: Department unchanged update message
+PASSED: Department blank and invalid search
+PASSED: Department failed add recovers memory
+PASSED: Dashboard explicit reload error is reported
+PASSED: 5.6 department filtering matches differently cased saved value
+PASSED: 5.7 part-time survives second login
+TOTAL: 11 passed, 1 failed
+
+=== extra: part-restart (exit 0) ===
+PASSED: 5.7 fresh JVM restores fractional part-time employee
+TOTAL: 1 passed, 0 failed
+
+=== layout: layout (exit 1) ===
+FAILED: 6 employee toolbar controls visible at 1160x720 -- java.lang.AssertionError: Control clipped by JPanel: java.awt.Rectangle[x=6,y=43,width=87,height=35]; dialogs=[]
+PASSED: 6 required employee form fields visible at 1160x720
+PASSED: 6 department toolbar controls visible at 1160x720
+FAILED: 6 employee toolbar controls visible at 1020x640 -- java.lang.AssertionError: Control clipped by JPanel: java.awt.Rectangle[x=157,y=43,width=87,height=35]; dialogs=[]
+FAILED: 6 required employee form fields visible at 1020x640 -- java.lang.AssertionError: Control clipped by JPanel: java.awt.Rectangle[x=0,y=377,width=259,height=32]; dialogs=[]
+PASSED: 6 department toolbar controls visible at 1020x640
+PASSED: 6 employee toolbar controls visible at 1440x900
+PASSED: 6 required employee form fields visible at 1440x900
+PASSED: 6 department toolbar controls visible at 1440x900
+TOTAL: 6 passed, 3 failed
+
+=== main-entry: main-entry (exit 0) ===
+PASSED: 5.1 real gui.Main opens login first
+PASSED: 5.1 login from real Main opens dashboard
+TOTAL: 2 passed, 0 failed
+
+=== exit: exit (exit 0) ===
+EXIT_BUTTON_INVOKED
+PASSED: login Exit button terminates process normally
+
+=== corrupt-employees: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+=== corrupt-departments: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+=== unreadable: startup-error (exit 0) ===
+PASSED: 5.7 GUI startup reports corrupt/unreadable CSV
+TOTAL: 1 passed, 0 failed
+
+PASSED: project data file hashes unchanged

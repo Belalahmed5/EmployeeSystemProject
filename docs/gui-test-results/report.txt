@@ -1,0 +1,142 @@
+GUI SIMPLIFICATION AND REGRESSION REPORT — 28 NOVEMBER 2026
+
+RESULT: 102 GUI checks PASSED; 0 FAILED. One additional data-file hash
+check PASSED. All 15 application sources compile. The existing isolated
+persistence suite also PASSED. This supersedes the earlier failure report;
+the earlier report/results are retained in before-simplification/.
+
+GUI source size: 2833 -> 1917 newline-counted lines, 916 fewer
+(32.3% reduction). Blank lines/comments are included consistently.
+This reduction comes from removing optional features and duplicated code, not
+from removing readability whitespace or squeezing statements together.
+
+File                              Before   After
+DashboardPanel.java                  354      61
+DepartmentPanel.java                 675     201
+EmployeePanel.java                   868     778
+LoginFrame.java                      204     181
+Main.java                             11      11
+MainFrame.java                       283     247
+Theme.java                           438     438
+
+THE SIX PREVIOUS FAILURES
+1. Department rename could partially update two CSV files:
+   RESOLVED BY REMOVAL. Department rename is not specifically required by the
+   PDF. The Update/rename action and all multi-file rename logic are gone.
+   Department add/view/delete and assignment to employees remain. An in-use
+   department cannot be deleted. This is not a new transaction implementation.
+2. Failed recovery left editing enabled:
+   FIXED. MainFrame.handleSaveFailure reloads both managers into local variables
+   before replacing either. Successful recovery clears stale form selections.
+   If either reload fails, an error is displayed, the dashboard is disposed,
+   and Login opens. Corrupt data cannot reopen the dashboard. Save failures
+   never show success. Add/update/delete recovery is tested with real filesystem
+   permissions in temporary directories. The underlying manager classes are
+   unchanged and still require callers to handle failed saves.
+3. Employee toolbar clipped at 1160x720:
+   FIXED. Explicit search and department-filter rows replace the wrapping row.
+4. Employee toolbar clipped at 1020x640:
+   FIXED by the same layout. Both rows pass component-bound checks.
+5. Employee salary fields clipped at 1020x640:
+   FIXED. The form has a vertical JScrollPane; action buttons stay outside it.
+   Every required full-time and part-time field passes a reachability check
+   driven through the actual scrollbar. Fields may require scrolling at this
+   small size; they are not all visible at once. Scrolled screenshots are saved.
+6. Pay Breakdown rounded away cents:
+   FIXED. Display uses the stored basic salary/bonus/rate/hours values, without
+   reducing them to zero or one decimal place. Total salary still uses two
+   decimal places. The fractional rate 100.25 and hours 80.5 are preserved.
+
+WHAT WAS REMOVED (OPTIONAL FEATURES)
+- Department rename/update, department search, staff-preview table, department
+  payroll/staff-count columns.
+- Dashboard payroll/average statistics, employee/department summary tables,
+  duplicated quick-action buttons and technical CSV-status display.
+- Manual Reload CSV button (automatic startup loading and save-error recovery
+  remain), and password visibility checkbox (password stays masked).
+
+WHAT WAS KEPT
+PDF sections 3–6 and 8–9: login/exit and logout; dashboard welcome/navigation;
+employee add/view/update/delete; confirmation before deletion; search by ID or
+name; case-insensitive department filtering; selecting a department from a combo;
+both employment types with their individual salary fields; salary calculation;
+validation and error messages; employee/department persistence and restart loads.
+The PDF permits CSV, text or serialization. CSV and the exact filenames were
+specified by the user/instructor preference, and remain unchanged.
+Department names/IDs are unique; department management still offers add/view/delete.
+Clear/New Form and Show All remain because they support the required workflows.
+The theme, gradient background, sidebar, rounded glass cards, fonts, styled fields,
+buttons and table styling remain. Dashboard and department content is simpler
+because their optional tables and analytics were removed. Theme.java is unchanged.
+
+BEGINNER-FRIENDLY CHANGES
+- Ordinary loops, ArrayList, explicit types and simple instanceof/casts.
+- Removed var/pattern-binding casts from EmployeePanel.
+- One field-wrapper helper accepts both text fields and combo boxes.
+- One feedback helper avoids repeated employee-dialog setup.
+- Employee searches reuse manager search methods, then use a loop to apply the
+  active department filter; no stream pipeline or external library was added.
+- Save-error handling is shared in MainFrame instead of duplicated in both panels.
+- Existing short Swing event-listener lambdas and custom theme drawing remain;
+  the drawing code is retained to preserve the requested design.
+
+TEST COVERAGE AND CHANGES TO THE SUITE
+The final results.txt names every executed check. Tests for removed optional
+features were retired instead of being reported as passes. The old rename-error
+case is replaced by an explicit check that the rename action is absent and
+existing data remains intact. The minimum-size field check now uses the form's
+scrollbar and requires full bounds visibility after scrolling. It does not simply
+ignore clipping. Dashboard checks verify welcome and both navigation buttons.
+Additional failed-update/delete recovery cases were added.
+
+Passed cases cover:
+- Real gui.Main entry point, valid/invalid/blank login and Exit process shutdown.
+- Dynamic salary fields, required fields, duplicate IDs, numeric errors/overflow,
+  positive ages, non-negative values, NaN/infinity rejection and zero values.
+- Full-time and part-time add, fields/salary display, table selection/editing,
+  duplicate/invalid updates, type change, search, filtering and empty results.
+- Delete without selection, cancel/confirm deletion, department add/duplicates,
+  in-use deletion protection, and department cancel/confirm deletion.
+- Logout cancellation/confirmation; full-time and fractional part-time records
+  restored in fresh JVMs; updates/deletions retained; intentionally empty files
+  remain empty after reopening the GUI.
+- Default/minimum/larger window sizes: 1160x720, 1020x640, 1440x900.
+- Actual unreadable/corrupt startup files, unwritable data folders, failed save
+  recovery, and blocked reopening after recovery also fails.
+- Original project CSV hashes unchanged before/after the full suite.
+
+The final save-error message also includes the underlying cause. After adding
+that detail, affected recovery tests were rerun against the rebuilt application;
+see recovery-recheck.txt. The full suite's behavior and assertions were unchanged.
+
+SCOPE / LIMITS
+These are real Swing component integration tests using rendered frames,
+doClick, field input, table selection and recorded JOptionPane results. They
+are not comprehensive human mouse/keyboard tests. Screenshots use printAll.
+Only the local Linux/JDK/font/display combination and listed sizes were tested.
+Other OS/DPI combinations, keyboard-only accessibility, disk-full mid-write,
+power loss, simultaneous writers and exhaustive input sequences are untested.
+Run one application instance against a given data folder.
+The PDF's UML and submission deliverables are outside GUI regression testing.
+A passing suite is not proof that every possible scenario will work.
+
+CHANGED FILES
+Production: DashboardPanel, DepartmentPanel, EmployeePanel, LoginFrame, MainFrame.
+No changes to model, manager, filehandling, Main or Theme in this request.
+Other changes: GUI acceptance tests, current report/screenshots/results and README
+run/recovery instructions. Previous GUI test evidence is retained as a baseline.
+The original persistence guide is a historical report from before GUI integration.
+No real CSV records were modified; no changes have been pushed to GitHub.
+
+RUN / REPRODUCE
+Close the existing application window and Run Project again in NetBeans.
+The actual build/classes output has been rebuilt, not only a temporary test copy.
+Main class: gui.Main. Credentials: admin / 123.
+
+From the project folder:
+  python3 tests/run_gui_tests.py
+  python3 tests/run_persistence_tests.py
+
+Requirements: Java 25, Python 3, Linux DISPLAY and a non-root account for permission
+checks. GUI tests open their own windows; avoid interacting with those while the
+suite runs. Both test runners use disposable working directories.

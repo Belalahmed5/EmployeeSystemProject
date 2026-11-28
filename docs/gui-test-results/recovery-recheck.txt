@@ -1,0 +1,8 @@
+PASSED: 8 GUI save permission error and memory recovery
+PASSED: 8 failed employee update reloads original record
+PASSED: 8 failed employee delete reloads original record
+PASSED: 8 failed department delete reloads original record
+TOTAL: 4 passed, 0 failed
+
+PASSED: 8 failed reload after save blocks stale editing
+TOTAL: 1 passed, 0 failed

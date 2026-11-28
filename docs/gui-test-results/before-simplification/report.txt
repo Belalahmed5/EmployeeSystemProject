@@ -1,0 +1,218 @@
+GUI ACCEPTANCE REVIEW — 28 NOVEMBER 2026
+
+FINAL RESULT: 104 GUI checks passed; 6 GUI checks failed. One additional
+project-data hash protection check passed. Compilation passed.
+
+VERDICT: NOT ALL REQUIREMENTS PASS. Do not describe the application as fully
+verified or ready until the failures below are fixed and rerun.
+
+Scope and evidence
+Source requirements: /home/belal/Downloads/Prog-II-Lab7-Fall2026.pdf, sections
+3–6, 8 and 9. The PDF describes required behavior and a sample workflow, not an
+exhaustive numbered test suite. Tests were derived from those requirements.
+Additional robustness scenarios are identified separately below.
+
+Test environment: Linux desktop DISPLAY=:0, Java 25.0.4.1, Python 3, non-root
+account. All 15 application sources compiled with the acceptance driver.
+The tested application includes the earlier department-title layout fix.
+The runner compiles fresh classes, creates disposable working directories and
+starts separate Java processes. It does not rely on NetBeans' compiled cache.
+Actual Swing frames, buttons, combo boxes, text fields, table selections and
+JOptionPane dialogs are exercised on the Swing event thread. The driver uses
+reflection to locate private controls; it does not call private business event
+handlers directly. Most input is set through the component API and buttons use
+doClick. This is GUI component integration testing, not a human mouse/keyboard
+session or Robot end-to-end automation. Null selection cases intentionally use
+component APIs to exercise defensive validation.
+Dialogs are recorded and answered automatically. Screenshots are renders of the
+actual test frames with printAll, not photographs of the desktop. Layout checks
+also verify that controls fit within ancestor bounds: doClick by itself can
+activate a clipped control, so an action test passing is not proof of visibility.
+
+Real project CSV SHA-256 hashes were compared before and after the suite and
+remained unchanged. Permission/corruption experiments affected disposable data
+only. No production source was changed during this testing request. The earlier
+DepartmentPanel change remains uncommitted. New artifacts are the acceptance
+Java driver, Python runner, this report, results.txt and PNG evidence.
+
+CONFIRMED FAILURES
+1. HIGH — Department rename can commit inconsistent files.
+   Reproduction in the isolated scenario: create employee 101 in IT, select IT
+   in Departments, make employees.csv unreadable, rename IT to Renamed, Update.
+   Result: CSV File Save Error is shown, but departments.csv has already changed.
+   Employee records on disk still refer to IT, which no longer exists there.
+   Relevant code: src/gui/DepartmentPanel.java lines 496–511. It deletes/saves
+   the department, adds/saves the replacement, then saves employee changes one
+   at a time. These steps do not form one transaction.
+   Requirement: valid selected departments, coherent persistence, error handling
+   (PDF 4.3, 5.7, 8). The induced partial-failure experiment is an additional
+   robustness check, not a literal test procedure specified by the PDF.
+   Suggested fix: plan and validate the complete rename before changing disk;
+   coordinate both saved collections with rollback/recovery, including failures
+   between operations. Do not merely suppress the error dialog.
+
+2. HIGH — Failed recovery leaves editing enabled.
+   Reproduction: log in with valid files; corrupt employees.csv externally in
+   the sandbox; submit a valid Add Employee operation.
+   Result: save error is displayed and says the view is being re-synced. Reload
+   fails, its exception is ignored, and Add remains enabled. The manager was
+   mutated before saving and recovery cannot be trusted.
+   Relevant code: src/gui/MainFrame.java lines 175–180 and
+   src/gui/EmployeePanel.java handleCsvSaveFailure.
+   Requirement: safe file-error handling (PDF 5.7/8); blocking further edits
+   after failed recovery was also an explicit requirement in the earlier user
+   request. The error-induction sequence is additional robustness coverage.
+   Suggested fix: reload both managers into local variables, install them only
+   when all loads succeed, and explicitly handle failure by disabling dependent
+   editing until recovery succeeds. Clear stale selections after recovery.
+
+3. MEDIUM — Employee toolbar controls are clipped.
+   At default 1160x720, Show All wraps into an invisible second row. At the
+   allowed minimum 1020x640, the department filter is also lost. 1440x900 passes.
+   Relevant code: src/gui/EmployeePanel.java lines 226–263. FlowLayout can wrap
+   children, but its parent has not reserved the resulting height.
+   Requirement: usable navigation and responsive interactive controls (PDF 6).
+   Suggested fix: use explicit rows or a layout that allocates vertical space
+   for wrapping at the supported minimum width. Verify both dimensions.
+
+4. MEDIUM — The table's Pay Breakdown drops numeric precision.
+   For hourlyRate=100.25 and hoursWorked=80.5 the edit form and saved values are
+   correct, and total salary is 8,070.13. The table breakdown uses %.0f for the
+   hourly rate and shows 100/hr instead of 100.25/hr. Full-time components are
+   likewise formatted without fractional digits; hours are limited to one digit.
+   Relevant code: src/gui/EmployeePanel.java lines 420–422.
+   Requirement: table displays all employee information (PDF 5.3).
+   Suggested fix: display the stored salary components with suitable precision;
+   do not change the stored values just to match the display.
+
+5. MEDIUM — Required employee form fields are clipped at minimum height.
+   At 1020x640 the full-time bonus input extends outside its containing panel
+   and cannot be seen in the rendered form. The default and larger sizes pass.
+   The combined form check stops on that first failure, so it does not certify
+   part-time inputs at the minimum size either.
+   Requirement: complete and usable employee entry form (PDF 5.2 and 6).
+   Suggested fix: provide vertical scrolling for the form or enforce a minimum
+   height at which all required inputs and action buttons remain reachable.
+
+The six failed assertions represent these five issues: toolbar clipping is
+checked independently at two widths. See results.txt for the exact assertions.
+The department directory title/search overlap itself PASSED after the earlier
+fix, including toolbar checks at all three tested sizes.
+
+PDF REQUIREMENT COVERAGE
+5.1 Login — PASSED
+- Real gui.Main starts at Login, not Dashboard; valid admin/123 opens Dashboard.
+- Blank and incorrect credentials show errors and keep Login available.
+- Exit terminates its dedicated Java process normally.
+- Password masking toggle passes (extra feature).
+The PDF uses admin/admin123 only as an example; this app's actual password is 123.
+
+4.1–4.2 / 5.2 Add and salary — PASSED sampled functionality
+- Full-time basic 15000 + bonus 2000 displays/stores salary 17000.
+- Part-time rate 100 * hours 80 displays/stores salary 8000.
+- Fractional rate/hours and a zero salary are accepted and calculated correctly.
+- Changing type shows the corresponding salary fields and hides the others.
+- Names with Arabic, commas and quotes survive the form/save/edit sequence.
+- Full-time and part-time models are created, not just table text.
+
+5.3 View — PARTIAL / FAILED display precision and layout
+- Correct rows, selectable JTable, all eight column categories, read-only cells
+  by implementation inspection, actual salaries and restored form values.
+- Pay Breakdown precision fails as described above. Horizontal scrolling is
+  intentionally provided for wider tables; off-screen columns are not themselves
+  a failure. Control clipping outside scrollable areas is a failure.
+
+5.4 Update — PASSED sampled normal workflow
+- Selecting a row loads fields; editing ID/name/age/position/type/salary works.
+- Missing selection, duplicate edited ID, invalid age and invalid salary input
+  produce errors without changing stored data.
+- Changes appear in tables, on disk, and in a fresh JVM's GUI after login.
+
+5.5 Delete — PASSED
+- Missing selection warns; No in confirmation preserves bytes; Yes removes
+  the record and saves. Fresh-process startup confirms deletion remains saved.
+
+3 / 5.6 Search/filter — PASSED actions; FAILED narrow-window accessibility
+- ID and case-insensitive name searches; invalid ID and blank query errors.
+- Not-found messages and empty result sets; Show All behavior.
+- Department filtering and search within the active department.
+- Saved lowercase department value matches the uppercase department filter.
+- Empty department reports no matching employees.
+- Show All/filter cannot reliably be reached at smaller widths (failure 3).
+
+4.3 Departments — PASSED normal workflow; FAILED rename error consistency
+- Department dropdown is not editable; null selection rejects employee add.
+- Add/save; duplicate IDs/names ignoring case; missing name/invalid ID rejection.
+- Select to view assigned employees; update and synchronize employees normally.
+- Duplicate update ID/name rejected, unchanged update message, missing selection.
+- Search by ID/name, blank/invalid search and not-found handling.
+- In-use deletion blocked; unused department cancel/confirm deletion works.
+- Empty departments remain empty across a new GUI process.
+- Renaming during an employee-file error fails consistency (failure 1).
+
+5.7 Persistence / 9 Workflow — PASSED normal restart; PARTIAL failure recovery
+- Missing files on first launch, header-only empty files, saved data loading.
+- GUI add/update/delete actions persist, confirmed in new Java processes.
+- Both employee types and salary components reconstruct; part-time fractional
+  fields are also checked in a separate JVM.
+- Corrupt employee CSV, corrupt department CSV and unreadable employee CSV at
+  startup produce a GUI error while leaving Login available.
+- Unwritable data directory: employee and department adds report save errors,
+  preserve previous bytes and reload away the unsaved in-memory additions.
+- Explicit Reload CSV error is displayed.
+- Recovery from a simultaneous reload failure is unsafe (failure 2).
+
+6.1–6.3 Navigation/events — PARTIAL
+- Sidebar, dashboard quick actions, welcome/dashboard counts, Reload CSV,
+  employee/department pages and logout (cancel and confirm) pass.
+- Earlier department title overlap passes rendered/bounds verification.
+- Minimum/default-size employee layout fails. Larger 1440x900 checks pass.
+
+8 Input validation — PASSED sampled cases
+- Every required employee field, including both types' salary inputs, checked.
+- ID/age: text, fraction, overflow, zero and negative input rejected.
+  Requiring positive IDs is stricter than the PDF's integer/unique requirement.
+- All four salary inputs: text, negative, NaN and Infinity rejected.
+- Zero and fractional amounts accepted; duplicate IDs rejected.
+- Missing department/type rejected; editable department text is disallowed.
+- Selected employee/department checks and informative JOptionPane messages.
+- Rejected validation cases preserve disk contents; recovery failures above
+  mean this section cannot be declared fully passed overall.
+
+NON-GUI REQUIREMENTS / UNTESTED LIMITS
+- OOP (4.4): source inspection confirms private fields/getters, abstract Employee,
+  subclass inheritance and overridden salary methods. This is source inspection,
+  not a runtime GUI assertion.
+- Separation (6.4): separate packages exist, but department rename coordination
+  resides in the GUI. An architectural review/refactor is outside this test run.
+- UML (7), complete README/submission/screenshots/package (10), discussion (11):
+  not GUI acceptance tests. No UML artifact was found in the inspected docs
+  folder. This is not a certification of submission completeness.
+- Keyboard-only navigation, real mouse hit testing, Enter-key paths, accessibility,
+  other OS/look-and-feel/font/DPI combinations, long-text extremes, very large
+  datasets and all possible operation sequences remain UNTESTED.
+- Hardware crashes, disk-full mid-write, atomic-move-unavailable filesystems,
+  simultaneous application instances and every interleaving of file failures
+  remain UNTESTED. An acceptance suite cannot prove every possible case works.
+- The full original persistence parser suite is available separately as
+  tests/run_persistence_tests.py; this GUI run samples corrupt/unreadable CSV
+  rather than replaying every parser malformed-input combination via Login.
+
+REPRODUCE
+On a Linux desktop with DISPLAY, JDK 25 and Python 3, as a non-root user:
+  cd /home/belal/Downloads/EmployeeSystemProject
+  python3 tests/run_gui_tests.py
+The command opens and automatically closes its own test windows. Do not type
+into those windows while it runs. It does not control or close an existing
+application process. Expect exit code 1 while known assertions fail. Each
+scenario's exit code and assertion results appear in results.txt. No external
+Java or Python libraries are required. The suite uses test-only reflection,
+lambdas and utilities; these are not changes to the application's design.
+
+RESULT ARTIFACTS
+results.txt: raw final-run output, named assertions and process exit codes.
+employees-default.png: populated employee table and clipped toolbar.
+employees-1160x720.png / employees-1020x640.png / employees-1440x900.png:
+  employee layout at default, minimum and larger size.
+departments-default.png and departments-<size>.png: fixed department title.
+dashboard-first-launch.png / dashboard-populated.png: actual dashboard renders.
