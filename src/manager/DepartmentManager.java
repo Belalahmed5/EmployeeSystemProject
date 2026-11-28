@@ -9,7 +9,7 @@ public class DepartmentManager {
 
     public DepartmentManager() {
         departments = DepartmentFileHandler.loadDepartments();
-        if (departments.isEmpty()) {
+        if (departments.isEmpty() && !new java.io.File("data/departments.csv").exists()) {
             departments.add(new Department(1, "IT"));
             departments.add(new Department(2, "Human Resources"));
             departments.add(new Department(3, "Finance"));

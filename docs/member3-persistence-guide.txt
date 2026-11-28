@@ -1,0 +1,342 @@
+MEMBER 3: PERSISTENCE REVIEW AND HANDOFF
+Reviewed and tested 2026-11-28, using Java 25.0.4.1 on Linux.
+
+DELIVERABLES AND SCOPE
+Final code: src/filehandling/EmployeeFileHandler.java and
+src/filehandling/DepartmentFileHandler.java.
+Tests: tests/PersistenceTest.java and tests/run_persistence_tests.py.
+This guide explains the final code; it is not a claim that the whole assignment
+or GUI is implemented.
+
+At the start of this review both handlers already contained CSV implementations.
+README.md and DepartmentManager.java also already had uncommitted changes.
+These were preserved. The only production-code change made in THIS review was
+adding symbolic-link checks in both load methods. A broken link used to look
+like a missing file; now linked CSV files and linked data directories fail
+explicitly instead of being treated as empty first-launch data. Because save
+calls load first, the same guard also protects saves. Even valid symbolic links
+are intentionally rejected, keeping this rule simple.
+
+Actual additions outside the handlers in this review:
+- tests/PersistenceTest.java: Java assertions and persistence scenarios.
+- tests/run_persistence_tests.py: isolated compilation and fresh-process runner.
+- docs/member3-persistence-guide.txt: this guide and test report.
+No model, manager, GUI, README, NetBeans setting, or existing data file was edited
+in this review. A Git diff against HEAD also shows earlier changes; do not
+mistake those for changes introduced during this review.
+
+ASSIGNMENT REQUIREMENTS VERSUS REQUESTED ROBUSTNESS
+Source: /home/belal/Downloads/Prog-II-Lab7-Fall2026.pdf.
+Explicit in the PDF:
+- Sections 4.1-4.2: preserve employee ID, name, age, department, position, type,
+  and the salary information for the actual employee type. Full-time salary is
+  basic salary + bonus; part-time salary is hourly rate * hours worked.
+- Section 4.3: department ID and name; reject duplicate IDs and prevent duplicate
+  names ignoring letter case. The selected department must be valid.
+- Section 5.7: mandatory saving/loading; startup loading; save employee changes
+  after adding, updating, or deleting; persist departments when managed;
+  reconstruct types and salary information. Handle missing/read/write errors.
+  A missing file on first launch may mean an empty collection.
+- Section 8: required fields, integer/unique employee IDs, positive integer
+  ages, non-negative salary inputs and hours, supported type, valid department,
+  informative GUI errors, and no stored-data corruption from invalid input.
+- Section 9: sample end-to-end workflow includes adding, viewing, searching,
+  updating, deleting, closing/reopening, and checking that data reloads.
+- Section 10: README must explain data format/location and compile/run steps;
+  submission also needs GUI source, UML and screenshots.
+The PDF permits text files, CSV OR serialization; it does not mandate CSV.
+CSV and these exact data filenames are your instructor preference as stated in
+this request. The PDF does not prescribe a unit-test framework or this exact
+13-item persistence test matrix.
+Additional checks requested here: exact CSV headers, column counts, strict quote
+syntax, Unicode and multiline round trips, null records, finite numeric values,
+empty-list headers, preservation of intentionally empty departments, temporary
+files plus atomic replacement, failure propagation, fresh-JVM tests, and isolated
+test data. These implement and strengthen the PDF's general protection rules;
+they are not all individually specified by the PDF.
+
+FILE FORMAT
+All paths are relative to the Java process working directory. Launch the future
+application from the project directory, or deliberately configure its working
+directory. Changing user.dir inside a running JVM is not how these tests isolate
+files; the runner launches each process with an actual separate working folder.
+
+Employee header (exact order and spelling):
+id,fullName,age,department,position,type,basicSalary,bonus,hourlyRate,hoursWorked
+Department header:
+departmentID,departmentName
+
+Every saved data field is surrounded by double quotes. Embedded quotes are
+written twice. UTF-8 preserves Arabic. Commas and CR/LF characters inside quoted
+fields remain part of that field. Unquoted valid CSV can also be read.
+Full-Time uses basicSalary and bonus; hourlyRate and hoursWorked must be empty.
+Part-Time uses hourlyRate and hoursWorked; basicSalary and bonus must be empty.
+Only the exact type tokens Full-Time and Part-Time are accepted.
+An empty list is saved as a header and line ending. A zero-byte file is corrupt,
+not an intentionally empty collection. Blank records are rejected. Headers are
+compared as parsed columns (so correctly quoted headers are accepted too).
+A UTF-8 BOM is not accepted by the current header comparison.
+
+METHOD-BY-METHOD EXPLANATION
+EmployeeFileHandler.saveEmployees(ArrayList<Employee>) -> void
+1. Reject a null list and load any existing file to ensure it is readable and
+   valid before replacing it. A damaged file must be repaired/restored explicitly.
+2. Create data/ if needed and a uniquely named temporary file inside it.
+3. Write the header. For each object, collect its common fields in an ArrayList.
+   instanceof identifies the subclass; a cast gives access to its salary getters.
+   Write the correct type and put empty strings in unused salary columns.
+4. Reuse parseRecord to validate the outgoing fields. Compare its ID to earlier
+   validated records with an ordinary loop, rejecting duplicate IDs.
+5. writeRow writes the record. Try-with-resources closes the writer even if an
+   error happens. The original file is still untouched at this point.
+6. Move the completed temporary file over the target with ATOMIC_MOVE and
+   REPLACE_EXISTING. This requests one filesystem replacement operation.
+7. Report IO/validation failures using the built-in IllegalStateException. This
+   unchecked exception preserves the existing void API and manager compilation.
+   A failure from the preliminary load already has that exception type and
+   propagates with its load-specific message. The original cause is retained.
+8. finally attempts to remove an abandoned temporary file and reports cleanup
+   failure to stderr. It never deletes the original CSV.
+There is deliberately no unsafe non-atomic fallback. If the filesystem cannot
+perform atomic replacement, the save fails. Permissions may change because the
+new file is the temporary file; this implementation is for a single local app.
+
+EmployeeFileHandler.loadEmployees() -> ArrayList<Employee>
+Checks that data/ and its CSV are not symbolic links and data/ is a directory
+when present. Files.notExists returns true only when absence can be determined;
+other access failures continue to the reader and become errors. If CSV is
+missing but legacy employees.dat exists, stop rather than ignore old records.
+Otherwise a missing CSV returns a new empty list. Open a UTF-8 buffered reader,
+require the header, then read and validate every record and reject duplicate IDs.
+Only return the complete list after the entire file passes. A bad later record
+never returns a partial list. IO or number/argument errors become an
+IllegalStateException, not an empty list. Reading never writes the source file.
+
+EmployeeFileHandler.parseRecord(ArrayList<String>) -> Employee
+Checks exactly ten columns and six required common fields. Converts ID and age
+with Integer.parseInt and requires age > 0. Checks the type and the unused salary
+columns. readAmount validates the two relevant numbers, then the method creates
+a FullTimeEmployee or PartTimeEmployee. IDs are allowed to be any Java int;
+the PDF requires integer uniqueness, not positivity. Text is preserved exactly;
+trim is used only when checking whether a required value is blank.
+
+EmployeeFileHandler.readAmount(String) -> double
+Double.parseDouble converts a number; malformed/empty input raises a built-in
+number exception. Double.isFinite rejects NaN and infinity; value < 0 rejects
+negative amounts. Zero and fractional working hours are allowed by the model.
+This checks inputs, not whether extremely large finite numbers overflow when
+calculateSalary later adds or multiplies them; practical business limits belong
+with team validation.
+
+EmployeeFileHandler.writeRow(BufferedWriter, ArrayList<String>) -> void
+Writes commas between fields, rejects null fields, surrounds each field with
+quotes, doubles every embedded quote, and ends the record with a newline. It
+writes through the supplied writer and does not open or replace a file itself.
+
+EmployeeFileHandler.readRow(BufferedReader) -> ArrayList<String> or null
+Reads one character at a time because readLine/split cannot handle quoted line
+breaks or commas correctly. StringBuilder collects one field. insideQuotes says
+separators are ordinary text. A pair of quotes inside a quoted field represents
+one literal quote; mark/reset peeks at the next character without losing it.
+quoteClosed means the closing quote has been seen, so only a delimiter or EOF
+may follow. Outside quotes, a comma completes a field; CR or LF completes the
+record. CRLF is consumed as one record separator. An unclosed quote or stray
+quote is an error. EOF before any characters returns null (no more records);
+EOF after a complete field returns the last record even without a final newline.
+An empty quoted value is ""; it is different from EOF.
+
+DepartmentFileHandler.saveDepartments(ArrayList<Department>) -> void
+Uses the same safe-save sequence as saveEmployees, but writes department ID and
+name. Calls its parseRecord to validate each pair and loops over earlier records
+to reject duplicate IDs OR names using equalsIgnoreCase. Null lists/records are
+rejected. A valid empty list still writes the header. Errors propagate to callers.
+
+DepartmentFileHandler.loadDepartments() -> ArrayList<Department>
+Uses the same guarded loading sequence as loadEmployees, with its department
+header and legacy departments.dat check. Reconstructs Department objects and
+rejects duplicate IDs or case-insensitive names. Missing and corrupt files have
+different outcomes. It never adds default departments; that is manager behavior.
+
+DepartmentFileHandler.parseRecord(ArrayList<String>) -> Department
+Requires exactly two fields and a non-null, non-blank name. Integer.parseInt
+rejects a missing, non-integer or overflowing ID. Returns a Department retaining
+the original name. Names differing only by case are duplicates; leading/trailing
+spaces are preserved, not normalized. The GUI should trim department names
+before passing them to managers, consistently with their search behavior.
+
+DepartmentFileHandler.writeRow(BufferedWriter, ArrayList<String>) -> void
+Same quoting and escaping algorithm as the employee writer, applied to two
+columns. The implementation stays within the two requested handler classes.
+
+DepartmentFileHandler.readRow(BufferedReader) -> ArrayList<String> or null
+Same character-by-character parser described above. It handles quoted commas,
+quotes, Arabic and multiline text before parseRecord validates department data.
+
+MANAGER COMPATIBILITY AND OWNERSHIP
+The four public static handler method signatures are unchanged.
+EmployeeManager constructor calls loadEmployees. addEmployee, updateEmployee,
+and deleteEmployee call save after mutating memory and before returning true.
+DepartmentManager constructor calls loadDepartments; it creates and saves five
+defaults only when the list is empty AND departments.csv does not exist. That
+condition was already present when this task began. addDepartment and
+deleteDepartment call save before returning true. There is no department update
+method in this manager; adding one is outside this task.
+Both managers let persistence exceptions propagate, so a failed save does not
+return true. HOWEVER, they do not roll back their in-memory mutation. This was
+observed in a test, not merely inferred. A fresh manager restores the saved view.
+Their copied lists are shallow: returned model objects can still be mutated.
+For editing, Member 4 should build a separate replacement Employee rather than
+changing a selected live object before validation/save.
+
+Model/manager owners: business validation, valid department membership and
+policies for deleting a department that is used by employees, sensible maximum
+numeric values, consistent name normalization, and any future transactional
+rollback in managers. These handlers do not cross-check employees against the
+department CSV: that could couple independent saves and is a team integration
+responsibility. Do not treat successful serialization as full business validity.
+GUI owner (Member 4): validate fields before calling managers, catch persistence
+errors, show informative errors, confirm deletions and only show success after
+the operation actually returns true. false indicates a rejected/not-found
+operation, not a save exception.
+
+MEMBER 4 HANDOFF CHECKLIST
+[ ] Instantiate both managers in a guarded startup flow. On a load failure show
+    an error and block dependent editing; do not substitute an empty manager or
+    save an empty list over the file. Offer retry after repairing access or
+    explicitly restoring a known-good backup outside the normal save workflow.
+[ ] Catch IllegalStateException around add/update/delete and manager construction.
+    Show the main error plus a useful cause message using JOptionPane. Do not
+    display success or continue ordinary editing after an exception.
+[ ] After failed save, disable edits, discard the affected manager and selected
+    objects, construct a fresh manager from disk, then refresh table/selection.
+    Re-enable editing only if that reload succeeds. If reload fails, remain
+    blocked and show a recovery message. Do not call save on the stale manager.
+[ ] Keep the user's unsaved form values separately if useful for an explicit
+    retry after recovery. A reload restores saved data and discards the failed
+    in-memory change; it does not complete the user's attempted operation.
+[ ] On successful operation refresh the table and dependent department choices.
+    Enforce department validity and decide what deleting an in-use department
+    means with the manager owner.
+[ ] Keep one application instance and a consistent working directory. Do not
+    use symbolic links for data/ or its CSV files. Back up data separately.
+[ ] Add Main, GUI, actual startup/restart tests, deletion confirmation tests,
+    screenshots and matching UML/README before claiming assignment completion.
+
+ACTUAL TEST RESULTS
+Command: python3 tests/run_persistence_tests.py
+Outcome: exit code 0. Compilation of all 8 existing Java sources plus the test
+driver PASSED on Java 25.0.4.1. All executed test assertions PASSED; none FAILED.
+Tests used disposable /tmp directories; project data/ contained only .gitkeep
+and was never used by the test processes.
+
+1. PASSED: first launch without CSV files; empty handler results and employee
+   manager; department manager creates its five defaults.
+2. PASSED: save/load FullTimeEmployee and PartTimeEmployee with actual types.
+3. PASSED: equality of every common and relevant salary field; salary formulas.
+4. PASSED: multiple employees in a single saved collection.
+5. PASSED: manager update (including full-time to part-time and changed ID),
+   then all updated fields verified by a separate Java process. Manager add also
+   verified in that fresh process.
+6. PASSED: manager delete then absence/count verified in a fresh Java process.
+7. PASSED: department ID/name round trip, including complex text.
+8. PASSED: manager add/delete departments and fresh-process checks.
+9. PASSED: delete all employees/departments; header-only files; fresh managers
+   stay empty and do not recreate department defaults.
+10. PASSED: missing/wrong headers; zero-byte files; too few/many columns;
+    unclosed quotes, stray quotes and text after closing quotes; numeric parse
+    failure and integer overflow; invalid age; negative/NaN/infinite amounts;
+    missing amounts; unsupported employee types; unused salary columns filled;
+    duplicate employee IDs, department IDs and case-insensitive department names;
+    blank required fields/blank records; malformed UTF-8. Corrupt files also
+    reject attempts to save over them, with byte-for-byte preservation.
+11. PASSED: path is a regular file instead of data directory; CSV path is a
+    directory; real POSIX unreadable files; real unwritable data directory.
+    Permission tests ran as non-root (not skipped). Load errors throw instead
+    of returning empty. Write errors reach the caller.
+12. PASSED: byte-for-byte previous-file preservation after rejected saves,
+    including an invalid later record after valid records were written to a
+    temporary file. Null list/record, missing text, duplicates, unsupported
+    object type, and each of the four salary fields with negative/NaN/infinity
+    are checked. Failed manager add propagates an exception; fresh manager
+    recovers previous data. Temporary-file cleanup PASSED.
+13. PASSED: commas, quotes, Arabic, CR, LF and CRLF inside quoted employee text
+    and department names; ordinary unquoted rows, CRLF record endings and EOF
+    without a trailing newline.
+Additional PASSED: legacy .dat-only files block loading; broken CSV links and a
+broken data-directory link fail explicitly.
+
+UNTESTED / REMAINING LIMITATIONS
+- Full application startup, GUI error messages, GUI close/reopen, user workflows
+  and Main: absent. Only backend constructors and separate JVMs were exercised.
+- Atomic-move-unsupported filesystem, disk-full during write, sudden power loss,
+  process kill, and OS replacement failure after the temporary file closes were
+  not induced. The code requests atomic move without a non-atomic fallback;
+  this is not a tested backup system or a guarantee of physical-disk durability.
+- Concurrent application instances, races with external edits/path changes,
+  locking, very large files and exhaustive CSV fuzzing are not covered. There
+  is no locking/version check; use one writer. Duplicate checks use O(n^2)
+  ordinary loops, appropriate for this small beginner project.
+- No automatic legacy .dat conversion, backup recovery or BOM import. Existing
+  malformed CSV must be repaired/restored explicitly; save refuses to erase it.
+- Handler validation does not replace cross-record business rules or GUI input
+  validation. A successful handler round trip is not a full application test.
+
+REPRODUCIBLE TEST INSTRUCTIONS
+Requirements: JDK (javac and java on PATH; tested with the project's JDK 25),
+Python 3, and a non-root Linux/POSIX account for real chmod permission tests.
+From any terminal:
+  cd /home/belal/Downloads/EmployeeSystemProject
+  python3 tests/run_persistence_tests.py
+The runner discovers and compiles src/**/*.java and tests/PersistenceTest.java
+into a TemporaryDirectory. Each test invocation launches a fresh java process
+with its working directory set to a sandbox. Test failures produce a nonzero
+exit code. Exceptions are expected only in explicitly rejected cases. Permission
+tests print UNTESTED on root/non-POSIX systems. Temporary files/directories are
+removed afterward, including if a test fails. Do not run PersistenceTest directly
+from the project: it has a sandbox-marker guard and is intended for the runner.
+No external Java/Python libraries, testing frameworks, streams or lambdas are
+used. The production code uses only built-in Java classes.
+
+POSSIBLE DISCUSSION QUESTIONS AND ANSWERS
+Q: Why save all objects instead of only the displayed salary column?
+A: A total salary loses its components and type. We need those to reconstruct
+   the object, edit it later and calculate salary using the correct formula.
+Q: Where are inheritance, abstraction and polymorphism involved?
+A: Employee is abstract; FullTimeEmployee and PartTimeEmployee inherit common
+   fields. Calling calculateSalary on an Employee uses its subclass method.
+   The file handler restores that subclass from the CSV type token.
+Q: How is encapsulation used?
+A: Model fields are private and the handler reads them through getters.
+Q: Why not String.split(",")?
+A: A comma inside a quoted name is data, not a separator. Quoted fields can also
+   contain line breaks and doubled quotes, which need a parser with state.
+Q: Why use UTF-8 explicitly?
+A: It makes Arabic and other text consistent across computers and environments.
+Q: Why is a zero-byte file different from a missing file?
+A: Missing can mean first launch. Zero bytes could mean an interrupted write;
+   requiring a header prevents silently treating damage as an empty database.
+Q: What is an ArrayList used for?
+A: It stores a variable number of employees/departments and temporary CSV fields.
+Q: Why write a temporary file in the same folder?
+A: Validation/writing can fail before replacement. A separate file keeps the
+   previous data safe; the same folder supports a same-filesystem atomic move.
+Q: Why throw IllegalStateException instead of printing the error and returning?
+A: A void save method returning normally would let managers report success.
+   An unchecked built-in exception signals failure without changing their APIs.
+Q: What does try-with-resources do?
+A: It closes the buffered reader/writer automatically, including on exceptions.
+Q: What does finally do here?
+A: It attempts cleanup whether saving succeeds or fails; it removes only the
+   temporary file if one is left, not the original records.
+Q: Why do tests start another JVM?
+A: A fresh process cannot accidentally reuse the old manager's ArrayList. Its
+   results show that changes were loaded from disk.
+Q: Does catching an exception roll back a manager automatically?
+A: No. These managers change memory first. Discard/reload them after a failed save
+   or have the manager owner implement explicit rollback in future work.
+Q: What happens after all departments are deleted?
+A: The header-only file remains. The constructor sees an existing CSV and does
+   not add defaults, so the empty state survives restart.
+Q: What if two programs save simultaneously?
+A: Atomic replacement avoids partial target files but not lost updates between
+   writers. This project must use a single application instance.
