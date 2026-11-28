@@ -10,7 +10,7 @@ public class EmployeeManager {
     public EmployeeManager() {
         employees = EmployeeFileHandler.loadEmployees();
     }
-
+    
     public boolean addEmployee(Employee employee) {
         if (employee == null || searchEmployeeByID(employee.getId()) != null) return false;
         employees.add(employee);
@@ -42,7 +42,7 @@ public class EmployeeManager {
             if (e.getDepartment().equalsIgnoreCase(department.trim())) result.add(e);
         return result;
     }
-    
+
     public boolean updateEmployee(int oldID, Employee updatedEmployee) {
         if (updatedEmployee == null) return false;
         int index = -1;

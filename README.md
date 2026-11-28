@@ -1,25 +1,22 @@
 # EmployeeSystemProject
 
-NetBeans Java with Ant project. Contains the six supplied Java classes, with package/import declarations adjusted to match their folders. No new Java implementation is included.
+Employee management system for Java Programming II, organized as a NetBeans Java project. The GUI and application Main class will be added by Member 4.
 
 ## Open in NetBeans
 
-Choose File > Open Project, select `/home/belal/Downloads/EmployeeSystemProject`, and click Open Project. Expand Source Packages to see the classes.
+Download or clone the repository, then choose File > Open Project and select the EmployeeSystemProject folder. Use JDK 25, matching the project settings.
 
 ## Packages
 
 - model: Employee, FullTimeEmployee, PartTimeEmployee, Department.
 - manager: EmployeeManager, DepartmentManager.
-- filehandling: empty folder reserved for Member 3.
-- gui: empty folder reserved for Member 4.
-- app: empty folder reserved for the eventual Main class.
+- filehandling: EmployeeFileHandler, DepartmentFileHandler.
+- gui and app: reserved for Member 4.
 
-Empty package folders may not appear in NetBeans until a Java class is added. Right-click Source Packages > New > Java Class and enter the desired package when ready.
+## Saved data
 
-`data/` is reserved for saved records. `docs/` is reserved for UML and screenshots. `nbproject/` and `build.xml` contain NetBeans build settings. Java source/target is 25, matching the installed JDK and existing local NetBeans projects.
+Java object serialization stores employee records in `data/employees.dat` and department records in `data/departments.dat`. Both files are created when the program saves data for the first time. When a file does not exist yet, the program starts with an empty list.
 
-## Current status
+## Remaining team deliverables
 
-The supplied managers refer to EmployeeFileHandler and DepartmentFileHandler, which have not been implemented. NetBeans will therefore show unresolved references until Member 3 adds them. There is no main class yet, so the application is not runnable. These are expected unfinished parts, not project setup errors.
-
-The original six files in Downloads are unchanged.
+Member 4 must supply the GUI, login and application entry point. Complete the UML diagram, group members' IDs, login details, screenshots and final application run instructions before submission.

@@ -1,6 +1,7 @@
 package model;
 
-public class Department {
+public class Department implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
     private int departmentID;
     private String departmentName;
 
